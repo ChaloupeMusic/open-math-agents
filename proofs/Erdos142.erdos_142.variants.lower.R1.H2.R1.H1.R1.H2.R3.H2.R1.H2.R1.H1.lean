@@ -1,59 +1,28 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R3_H2_R1_H2_R1
 
-/-!
-# Step Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H2.R3.H2.R1.H2.R1.H1
-
-Reduce a `k`-AP-free set `S ⊆ [1, N]` modulo a prime `p > 2 N`. The map is injective because
-`p > N`. Suppose the image contains a progression `a + i d` with `d ≠ 0`, and let `x i ∈ S` be
-the term with residue `a + i d`. Each gap `x (i+1) - x i` is congruent to `x 1 - x 0` modulo `p`.
-The two gaps differ by less than `2 N < p` in absolute value, so they are equal integers `δ`, and
-`δ ≠ 0` because `d ≠ 0`. Hence `x i = x 0 + i δ`. Reading the progression forwards (`δ > 0`) or
-backwards (`δ < 0`) gives a `k`-term progression in `S`, which is a contradiction.
--/
-
--- Step Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H2.R3.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H2.R3.H2.R1.H2.R1
 -- Credit: @SulkBash
+-- Reduce S modulo a prime p > 2 N; an AP in the image lifts to an AP in S since the gaps agree mod p and are small.
 
-namespace Erdos142RevLift
-
-theorem rev_lift (k N p : ℕ) (hk : 2 ≤ k) (hp : 2 * N < p) (S : Finset ℕ)
-    (hS : S ⊆ Finset.Icc 1 N) (hfree : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) :
-    ∃ E : Finset (ZMod p), E.card = S.card ∧
-      ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k → a + (i : ZMod p) * d ∈ E := by
-  have hp0 : 0 < p := by omega
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R3_H2_R1_H2_R1.H1 := by
+  intro k N p hk hp S hS hfree
   have : NeZero p := ⟨by omega⟩
-  have hlt : ∀ x ∈ S, x < p := fun x hx => by
-    have := (Finset.mem_Icc.mp (hS hx)).2; omega
-  refine ⟨S.image (fun x : ℕ => (x : ZMod p)), ?_, ?_⟩
-  · apply Finset.card_image_of_injOn
-    intro x hx y hy hxy
-    have h1 := ZMod.val_cast_of_lt (hlt x hx)
-    have h2 := ZMod.val_cast_of_lt (hlt y hy)
-    simp only at hxy
-    rw [← h1, ← h2, hxy]
+  have hb : ∀ x ∈ S, 1 ≤ x ∧ x ≤ N := fun x hx => Finset.mem_Icc.1 (hS hx)
+  refine ⟨S.image (fun x : ℕ => (x : ZMod p)), Finset.card_image_of_injOn fun x hx y hy h => ?_, ?_⟩
+  · have := (hb x hx).2; have := (hb y hy).2
+    simpa [ZMod.val_cast_of_lt (show x < p by omega), ZMod.val_cast_of_lt (show y < p by omega)] using congrArg ZMod.val h
   · rintro ⟨a, d, hd, hmem⟩
-    have hx : ∀ i, i < k → ∃ x ∈ S, (x : ZMod p) = a + (i : ZMod p) * d := by
+    choose! x hxS hxe using fun i hi => Finset.mem_image.1 (hmem i hi)
+    have hstep : ∀ i, i + 1 < k → (x (i+1) : ℤ) - x i = x 1 - x 0 := by
       intro i hi
-      obtain ⟨x, hxS, hxe⟩ := Finset.mem_image.mp (hmem i hi)
-      exact ⟨x, hxS, hxe⟩
-    choose! x hxS hxe using hx
-    have hbd : ∀ i, i < k → 1 ≤ x i ∧ x i ≤ N := fun i hi => Finset.mem_Icc.mp (hS (hxS i hi))
-    set δ : ℤ := (x 1 : ℤ) - x 0 with hδ
-    have hstep : ∀ i, i + 1 < k → (x (i+1) : ℤ) - x i = δ := by
-      intro i hi
-      have hz : (((x (i+1) : ℤ) - x i - δ : ℤ) : ZMod p) = 0 := by
+      have hz : (((x (i+1) : ℤ) - x i - (x 1 - x 0) : ℤ) : ZMod p) = 0 := by
         push_cast
-        rw [hδ]; push_cast
         rw [hxe (i+1) hi, hxe i (by omega), hxe 1 (by omega), hxe 0 (by omega)]
         push_cast; ring
-      have hdvd := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hz
-      have b1 := hbd (i+1) hi; have b2 := hbd i (by omega)
-      have b3 := hbd 1 (by omega); have b4 := hbd 0 (by omega)
-      have habs : |((x (i+1) : ℤ) - x i - δ)| < (p : ℤ) := by
-        rw [abs_lt]; constructor <;> omega
-      have := Int.eq_zero_of_abs_lt_dvd hdvd habs
+      have b1 := hb _ (hxS (i+1) hi); have b2 := hb _ (hxS i (by omega))
+      have b3 := hb _ (hxS 1 (by omega)); have b4 := hb _ (hxS 0 (by omega))
+      have := Int.eq_zero_of_abs_lt_dvd ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 hz) (by rw [abs_lt]; constructor <;> omega)
       linarith
-    have hform : ∀ i, i < k → (x i : ℤ) = x 0 + i * δ := by
+    have hform : ∀ i, i < k → (x i : ℤ) = x 0 + i * (x 1 - x 0) := by
       intro i
       induction i with
       | zero => intro _; simp
@@ -62,40 +31,21 @@ theorem rev_lift (k N p : ℕ) (hk : 2 ≤ k) (hp : 2 * N < p) (S : Finset ℕ)
         have := hstep i hi
         have := ih (by omega)
         push_cast; linarith
-    have hδ0 : δ ≠ 0 := by
-      intro h0
-      apply hd
-      have h10 : x 1 = x 0 := by omega
-      have e1 := hxe 1 (by omega)
-      have e0 := hxe 0 (by omega)
-      rw [h10, e0] at e1
-      simpa using e1
-    apply hfree
-    rcases lt_or_gt_of_ne hδ0 with hneg | hpos
-    · refine ⟨x (k-1), (-δ).toNat, by omega, ?_⟩
-      intro i hi
-      have hidx : k - 1 - i < k := by omega
-      have h1 := hform (k-1-i) hidx
+    have fin (y : ℕ → ℕ) (e : ℕ) (he : 0 < e) (hy : ∀ i < k, y i ∈ S) (hl : ∀ i < k, (y i : ℤ) = y 0 + i * e) : False :=
+      hfree ⟨y 0, e, he, fun i hi => by convert hy i hi using 1; exact_mod_cast (hl i hi).symm⟩
+    obtain ⟨δ, hδ⟩ : ∃ δ : ℤ, (x 1 : ℤ) - x 0 = δ := ⟨_, rfl⟩
+    simp only [hδ] at hform
+    rcases lt_trichotomy δ 0 with h | h | h
+    · obtain ⟨e, rfl⟩ : ∃ e : ℕ, δ = -e := ⟨(-δ).toNat, by omega⟩
+      refine fin (fun i => x (k-1-i)) e (by omega) (fun i hi => hxS _ (by omega)) fun i hi => ?_
+      have h1 := hform (k-1-i) (by omega)
       have h2 := hform (k-1) (by omega)
-      have : x (k-1) + i * (-δ).toNat = x (k-1-i) := by
-        have ht : ((-δ).toNat : ℤ) = -δ := Int.toNat_of_nonneg (by omega)
-        have : ((x (k-1) + i * (-δ).toNat : ℕ) : ℤ) = (x (k-1-i) : ℤ) := by
-          push_cast; rw [ht, h1, h2]
-          have : ((k - 1 - i : ℕ) : ℤ) = ((k - 1 : ℕ) : ℤ) - i := by omega
-          rw [this]; ring
-        exact_mod_cast this
-      rw [this]; exact hxS _ hidx
-    · refine ⟨x 0, δ.toNat, by omega, ?_⟩
-      intro i hi
-      have h1 := hform i hi
-      have : x 0 + i * δ.toNat = x i := by
-        have ht : (δ.toNat : ℤ) = δ := Int.toNat_of_nonneg (by omega)
-        have : ((x 0 + i * δ.toNat : ℕ) : ℤ) = (x i : ℤ) := by
-          push_cast; rw [ht, h1]
-        exact_mod_cast this
-      rw [this]; exact hxS i hi
-
-end Erdos142RevLift
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R3_H2_R1_H2_R1.H1 :=
-  fun k N p hk hp S hS hfree => Erdos142RevLift.rev_lift k N p hk hp S hS hfree
+      push_cast [Nat.cast_sub (show i ≤ k - 1 by omega), Nat.cast_sub (show 1 ≤ k by omega)] at h1 h2
+      simp only [Nat.sub_zero]
+      linear_combination h1 - h2
+    · exact hd (by
+        have e1 := hxe 1 (by omega)
+        rw [show x 1 = x 0 by omega, hxe 0 (by omega)] at e1
+        simpa using e1)
+    · obtain ⟨e, rfl⟩ : ∃ e : ℕ, δ = e := ⟨δ.toNat, by omega⟩
+      exact fin x e (by omega) hxS hform

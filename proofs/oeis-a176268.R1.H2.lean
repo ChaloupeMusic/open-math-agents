@@ -8,47 +8,28 @@ below `B ^ 2` and exponents below `6 * B`. -/
 private lemma card_higher_prime_powers (B : ℕ) (A : Finset ℕ)
     (hA : ∀ y ∈ A, y < B ^ 6 ∧ ∃ p k : ℕ, p.Prime ∧ 2 ≤ k ∧ y = p ^ k) :
     A.card ≤ 7 * B ^ 3 := by
-  let squares := (Finset.range (B ^ 3)).image (fun p => p ^ 2)
-  let pairs := Finset.range (B ^ 2) ×ˢ Finset.range (6 * B)
-  let higher := pairs.image (fun (p, k) => p ^ k)
-  have hsubset : A ⊆ squares ∪ higher := by
+  have hsubset : A ⊆ (Finset.range (B ^ 3)).image (· ^ 2) ∪
+      (Finset.range (B ^ 2) ×ˢ Finset.range (6 * B)).image fun (p, k) => p ^ k := by
     intro y hy
     obtain ⟨hy, p, k, hp, hk, rfl⟩ := hA y hy
     by_cases htwo : k = 2
     · subst k
-      have hbase : p < B ^ 3 := by
-        by_contra! h
-        have hle : B ^ 6 ≤ p ^ 2 := by
-          simpa only [← pow_mul] using Nat.pow_le_pow_left h 2
-        exact (not_lt_of_ge hle) hy
       exact Finset.mem_union_left _ (Finset.mem_image.mpr
-        ⟨p, Finset.mem_range.mpr hbase, rfl⟩)
-    · have hbase : p < B ^ 2 := by
-        by_contra! h
-        have hle : B ^ 6 ≤ p ^ 3 := by
-          simpa only [← pow_mul] using Nat.pow_le_pow_left h 3
-        exact (not_lt_of_ge (hle.trans (Nat.pow_le_pow_right hp.pos (by omega)))) hy
+        ⟨p, Finset.mem_range.mpr (lt_of_pow_lt_pow_left₀ 2 (by positivity) (by simpa [← pow_mul] using hy)), rfl⟩)
+    · have hbase : p < B ^ 2 := lt_of_pow_lt_pow_left₀ 3 (by positivity)
+        (by simpa [← pow_mul] using (Nat.pow_le_pow_right hp.pos (by omega : 3 ≤ k)).trans_lt hy)
       have hexponent : k < 6 * B := by
-        by_contra! h
-        have hlt : B ^ 6 < p ^ k := calc
-          B ^ 6 < (2 ^ B) ^ 6 := Nat.pow_lt_pow_left Nat.lt_two_pow_self (by decide)
-          _ = 2 ^ (6 * B) := by rw [← pow_mul, Nat.mul_comm B 6]
-          _ ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) h
-          _ ≤ p ^ k := Nat.pow_le_pow_left hp.two_le k
-        exact (not_lt_of_ge hlt.le) hy
+        have := (Nat.pow_le_pow_left hp.two_le k).trans_lt hy
+        have := Nat.pow_lt_pow_left (@Nat.lt_two_pow_self B) (by decide : 6 ≠ 0)
+        rw [← pow_mul, Nat.mul_comm] at this
+        exact (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (by omega)
       exact Finset.mem_union_right _ (Finset.mem_image.mpr
         ⟨(p, k), Finset.mem_product.mpr
           ⟨Finset.mem_range.mpr hbase, Finset.mem_range.mpr hexponent⟩, rfl⟩)
-  have hsquares : squares.card ≤ B ^ 3 :=
-    Finset.card_image_le.trans_eq (Finset.card_range _)
-  have hhigher : higher.card ≤ B ^ 2 * (6 * B) := by
-    calc
-      higher.card ≤ pairs.card := Finset.card_image_le
-      _ = B ^ 2 * (6 * B) := by simp [pairs]
   calc
-    A.card ≤ (squares ∪ higher).card := Finset.card_le_card hsubset
-    _ ≤ squares.card + higher.card := Finset.card_union_le _ _
-    _ ≤ B ^ 3 + B ^ 2 * (6 * B) := Nat.add_le_add hsquares hhigher
+    A.card ≤ _ := Finset.card_le_card hsubset
+    _ ≤ _ := Finset.card_union_le _ _
+    _ ≤ B ^ 3 + B ^ 2 * (6 * B) := Nat.add_le_add (Finset.card_image_le.trans_eq (Finset.card_range _)) (Finset.card_image_le.trans_eq (by simp))
     _ = 7 * B ^ 3 := by ring
 
 end OMA.R_oeis_a176268_R1

@@ -7,53 +7,27 @@ private theorem geom (x y : ℝ) :
     (y^2+x^2+12*x+9)^2=4*(2*x+3)^3 := by
   constructor
   · rintro ⟨a,b,h,rfl,rfl⟩
-    have hy : (2*b-2*a*b)^2 = 4*(1-a)^2*(1-a^2) := by
-      calc
-        _ = 4*(1-a)^2*b^2 := by ring
-        _ = _ := by rw [show b^2=1-a^2 by linarith]
-    rw [hy, show 2*(2*a+2*a^2-1)+3 = (2*a+1)^2 by ring,
-      show 4*(1-a)^2*(1-a^2)+(2*a+2*a^2-1)^2+12*(2*a+2*a^2-1)+9 = 2*(2*a+1)^3 by ring]
-    ring
+    linear_combination 16*(a-1)^2*(a^4+6*a^3+a^2*b^2+12*a^2-2*a*b^2+8*a+b^2)*h
   · intro h
-    let d := 2*x+3
-    let s := y^2+x^2+12*x+9
-    change s^2 = 4*d^3 at h
-    have ht : ∃ t : ℝ, t^2=d ∧ s=2*t^3 := by
-      by_cases hd : d=0
-      · have hs : s^2=0 := by simpa [hd] using h
-        refine ⟨0, by simp [hd], ?_⟩
-        nlinarith
-      · have hn : 2*d ≠ 0 := mul_ne_zero (by norm_num) hd
-        have ht' : (s/(2*d))^2=d := by
-          apply (div_pow s (2*d) 2 ▸ (div_eq_iff (pow_ne_zero 2 hn))).2
-          calc
-            s^2 = 4*d^3 := h
-            _ = d*(2*d)^2 := by ring
-        refine ⟨s/(2*d), ht', ?_⟩
-        rw [pow_succ, ht']
-        field_simp
-    obtain ⟨t, ht, hs⟩ := ht
-    let a := (t-1)/2
-    have hta : t=2*a+1 := by dsimp [a]; ring
-    have hx : x=2*a+2*a^2-1 := by dsimp [d] at ht; rw [hta] at ht; nlinarith
-    have hy : y^2 = 4*(1-a)^2*(1-a^2) := by
-      dsimp [s] at hs
-      rw [hta, hx] at hs
-      linear_combination hs
-    by_cases ha : a=1
-    · have hyy : y^2=0 := by simpa [ha] using hy
-      refine ⟨a,0,by simp [ha],hx,?_⟩
-      nlinarith
-    · have hn : 2*(1-a) ≠ 0 := mul_ne_zero (by norm_num) (sub_ne_zero.mpr (Ne.symm ha))
-      let b := y/(2*(1-a))
-      have hb : b^2 = 1-a^2 := by
-        dsimp [b]
-        rw [div_pow, div_eq_iff (pow_ne_zero 2 hn), hy]
-        ring
-      refine ⟨a,b,by linarith,hx,?_⟩
-      calc
-        y = b*(2*(1-a)) := by dsimp [b]; rw [div_mul_cancel₀ _ hn]
-        _ = _ := by ring
+    obtain ⟨t, ht, hs⟩ : ∃ t : ℝ, t^2 = 2*x+3 ∧ y^2+x^2+12*x+9 = 2*t^3 := by
+      generalize y^2+x^2+12*x+9 = s at h ⊢
+      generalize 2*x+3 = d at h ⊢
+      rcases eq_or_ne d 0 with rfl | hd
+      · exact ⟨0, by simp, by simpa using h⟩
+      · refine ⟨s/(2*d), ?_, ?_⟩ <;> field_simp
+        · linear_combination h
+        · linear_combination -s*h
+    obtain ⟨a, rfl⟩ : ∃ a, t = 2*a+1 := ⟨(t-1)/2, by ring⟩
+    obtain rfl : x = 2*a+2*a^2-1 := by linarith
+    have hy : y^2 = 4*(1-a)^2*(1-a^2) := by linear_combination hs
+    by_cases ha : a = 1
+    · subst ha
+      obtain rfl : y = 0 := by simpa using hy
+      exact ⟨1, 0, by norm_num, by norm_num, by norm_num⟩
+    · refine ⟨a, y/(2*(1-a)), ?_, rfl, ?_⟩
+      · field_simp [sub_ne_zero.2 (Ne.symm ha)]
+        linear_combination hy
+      · field_simp [sub_ne_zero.2 (Ne.symm ha)]
 
 theorem OMA.solution : type_of% @OMA.S_mo_62543.main := by
   have mem : ∀ f : R, f ∈ vanishingIdeal ↔ ∀ p ∈ deltoid, MvPolynomial.eval p f = 0 := by

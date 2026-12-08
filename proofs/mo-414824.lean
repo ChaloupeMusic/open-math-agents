@@ -37,7 +37,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_414824.main := by
     hdist, ?_, fun x => ?_⟩
   · refine ⟨Integrable.of_bound (hum i).aestronglyMeasurable M
       (Filter.Eventually.of_forall fun x => ?_), fun _ => M / δ ^ s, integrable_const _,
-      fun _ => div_nonneg hM0 (Real.rpow_nonneg hδ.le _), ∅, measure_empty, fun x _ y _ => ?_⟩
+      fun _ => by positivity, ∅, measure_empty, fun x _ y _ => ?_⟩
     · obtain ⟨j, hj⟩ := hfa x
       rw [Real.norm_eq_abs, abs_of_nonneg dist_nonneg]
       show dist (f x) (a i) ≤ M
@@ -46,18 +46,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_414824.main := by
         rw [Real.dist_eq]; exact abs_dist_sub_le _ _ _
       by_cases hxy : f x = f y
       · rw [hxy, dist_self] at h1
-        have : 0 ≤ (M / δ ^ s + M / δ ^ s) * dist x y ^ s :=
-          mul_nonneg (by have := div_nonneg hM0 (Real.rpow_nonneg hδ.le s); linarith)
-            (Real.rpow_nonneg dist_nonneg _)
+        have : 0 ≤ (M / δ ^ s + M / δ ^ s) * dist x y ^ s := by positivity
         linarith
-      · have hd := hsep x y hxy
-        have hpow : δ ^ s ≤ dist x y ^ s := Real.rpow_le_rpow hδ.le hd hs.le
-        have hδs : 0 < δ ^ s := Real.rpow_pos_of_pos hδ s
+      · have hδs : 0 < δ ^ s := Real.rpow_pos_of_pos hδ s
         have : M ≤ (M / δ ^ s + M / δ ^ s) * dist x y ^ s := by
           calc M ≤ (M / δ ^ s + M / δ ^ s) * δ ^ s := by
                 field_simp; linarith
-            _ ≤ (M / δ ^ s + M / δ ^ s) * dist x y ^ s :=
-                mul_le_mul_of_nonneg_left hpow (by positivity)
+            _ ≤ (M / δ ^ s + M / δ ^ s) * dist x y ^ s := by gcongr; exact hsep x y hxy
         linarith [hfM x y]
   · refine LipschitzWith.of_dist_le_mul fun p q => ?_
     have hp := Classical.choose_spec p.2

@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_335458
 import Mathlib
 
-namespace MO335458
+section
 open OMA.S_mo_335458 Matrix
 
 noncomputable def ω : ℂ := ⟨1 / 2, Real.sqrt 3 / 2⟩
@@ -10,7 +10,7 @@ lemma hs : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
 
 noncomputable def d : Fin 2 → ℂ := ![ω, star ω]
 
-lemma d_mem : diagonal d ∈ specialUnitaryGroup (Fin 2) ℂ := by
+noncomputable def g : specialUnitaryGroup (Fin 2) ℂ := ⟨diagonal d, by
   rw [mem_specialUnitaryGroup_iff]
   refine ⟨?_, ?_⟩
   · rw [mem_unitaryGroup_iff, star_eq_conjTranspose, diagonal_conjTranspose,
@@ -19,26 +19,22 @@ lemma d_mem : diagonal d ∈ specialUnitaryGroup (Fin 2) ℂ := by
     funext i
     fin_cases i <;> apply Complex.ext <;> simp [d, ω] <;> nlinarith [hs]
   · rw [det_diagonal, Fin.prod_univ_two]
-    apply Complex.ext <;> simp [d, ω] <;> nlinarith [hs]
-
-noncomputable def g : specialUnitaryGroup (Fin 2) ℂ := ⟨diagonal d, d_mem⟩
+    apply Complex.ext <;> simp [d, ω] <;> nlinarith [hs]⟩
 
 def toSuM (v : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![⟨0, v 0⟩, ⟨v 1, v 2⟩; ⟨-v 1, v 2⟩, ⟨0, -v 0⟩]
-
-lemma toSuM_mem (v : Fin 3 → ℝ) : toSuM v ∈ su 2 := by
-  refine ⟨?_, ?_⟩
-  · ext i j
-    fin_cases i <;> fin_cases j <;> apply Complex.ext <;> simp [toSuM]
-  · rw [trace_fin_two]
-    apply Complex.ext <;> simp [toSuM]
 
 def ofSu (X : su 2) : Fin 3 → ℝ :=
   ![((X : Matrix (Fin 2) (Fin 2) ℂ) 0 0).im, ((X : Matrix (Fin 2) (Fin 2) ℂ) 0 1).re,
     ((X : Matrix (Fin 2) (Fin 2) ℂ) 0 1).im]
 
 noncomputable def e : (Fin 3 → ℝ) ≃ₗ[ℝ] su 2 where
-  toFun v := ⟨toSuM v, toSuM_mem v⟩
+  toFun v := ⟨toSuM v, by
+    refine ⟨?_, ?_⟩
+    · ext i j
+      fin_cases i <;> fin_cases j <;> apply Complex.ext <;> simp [toSuM]
+    · rw [trace_fin_two]
+      apply Complex.ext <;> simp [toSuM]⟩
   invFun := ofSu
   map_add' v w := by
     apply Subtype.ext
@@ -67,7 +63,7 @@ noncomputable def e : (Fin 3 → ℝ) ≃ₗ[ℝ] su 2 where
     ext i j
     fin_cases i <;> fin_cases j <;> apply Complex.ext <;> simp [ofSu, toSuM] <;> linarith
 
-theorem solution : type_of% @OMA.S_mo_335458.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_335458.main := by
   refine ⟨2, le_refl _, g, ⟨d, rfl, ?_⟩, ?_⟩
   · intro i j h
     fin_cases i <;> fin_cases j <;> simp_all [d, ω, Complex.ext_iff] <;>
@@ -82,7 +78,4 @@ theorem solution : type_of% @OMA.S_mo_335458.main := by
     simp [ofSu, Ad, g, toSuM, star_eq_conjTranspose, diagonal_conjTranspose, d, ω]
     ring_nf
     nlinarith [hs]
-
-end MO335458
-
-theorem OMA.solution : type_of% @OMA.S_mo_335458.main := MO335458.solution
+end

@@ -11,8 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_223639.main := by
   have hB : 0 ≤ B := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
   have hs (x : Fin n → ℝ) : 0 ≤ squareNorm x := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have coord (x : Fin n → ℝ) (i : Fin n) : |x i| ≤ Real.sqrt (squareNorm x) := by
-    rw [← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun i ↦ x i^2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i))
+    exact Real.abs_le_sqrt (Finset.single_le_sum (f := fun i ↦ x i^2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i))
   have inside (x : Fin n → ℝ) (hx : squareNorm x ≤ 1) : input c a b d v x ≤ quadratic c a b x := by
     let r := Real.sqrt (squareNorm x)
     have hr : 0 ≤ r := Real.sqrt_nonneg _
@@ -27,26 +26,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_223639.main := by
         _ = _ := hr2
     have tail : ∑ j, b j * ∏ i, x (v j i) ≤ B * squareNorm x := by
       rw [show B * squareNorm x = ∑ j, |b j| * squareNorm x by simp [B,Finset.sum_mul]]
-      exact Finset.sum_le_sum fun j _ ↦ (le_abs_self _).trans (by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hprod j) (abs_nonneg _))
+      exact Finset.sum_le_sum fun j _ ↦ (le_abs_self _).trans (by rw [abs_mul]; gcongr; exact hprod j)
     unfold input quadratic
-    calc
-      _ ≤ c + linear a x + B * squareNorm x := by linarith
-      _ ≤ _ := by apply add_le_add_right; apply mul_le_mul_of_nonneg_right _ (hs x); dsimp [B]; linarith [abs_nonneg c,hL]
+    nlinarith [mul_nonneg (add_nonneg (abs_nonneg c) hL) (hs x), tail, hs x]
   have outside (x : Fin n → ℝ) (hx : 1 ≤ squareNorm x) : 0 < quadratic c a b x := by
     have hr := Real.sq_sqrt (hs x)
     have hle : Real.sqrt (squareNorm x) ≤ squareNorm x := by nlinarith [Real.sqrt_nonneg (squareNorm x)]
     have hl : |linear a x| ≤ L * squareNorm x := calc
       _ ≤ ∑ i, |a i*x i| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ i, |a i| * squareNorm x := Finset.sum_le_sum fun i _ ↦ by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left ((coord x i).trans hle) (abs_nonneg _)
+        rw [abs_mul]; gcongr; exact (coord x i).trans hle
       _ = _ := by simp [L, Finset.sum_mul]
     change 0 < c + linear a x + (1 + |c| + L + B) * squareNorm x
     nlinarith [neg_le_abs (linear a x), neg_le_abs c, mul_nonneg hB (hs x),
       mul_nonneg (abs_nonneg c) (sub_nonneg.mpr hx)]
-  refine ⟨?_, inside, outside, ?_⟩
-  · have hz (j : Fin m) : ∏ i : Fin (d j), (0 : ℝ) = 0 := by
-      have h := hd j; simp [zero_pow (by omega : d j ≠ 0)]
-    simp [quadratic,input,squareNorm,linear,hz]
-  · intro x hx; change quadratic c a b x ≤ 0 at hx
-    exact (inside x (le_of_not_ge fun h ↦ (outside x h).not_ge hx)).trans hx
+  refine ⟨?_, inside, outside, fun x hx ↦ (inside x (le_of_not_ge fun h ↦ (outside x h).not_ge hx)).trans hx⟩
+  have hz (j : Fin m) : ∏ i : Fin (d j), (0 : ℝ) = 0 :=
+    Finset.prod_eq_zero (Finset.mem_univ ⟨0, by linarith [hd j]⟩) rfl
+  simp [quadratic,input,squareNorm,linear,hz]

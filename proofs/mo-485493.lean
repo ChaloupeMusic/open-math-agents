@@ -2,28 +2,9 @@ import OMAStatements.S_mo_485493
 import Mathlib
 open OMA.S_mo_485493
 private lemma gauss_bound (a : GaussianInt) (ha : a ≠ 0) : 1 ≤ ‖GaussianInt.toComplex a‖ := by
-  have h : a.re ≠ 0 ∨ a.im ≠ 0 := by
-    by_contra! h
-    exact ha (Zsqrtd.ext h.1 h.2)
-  rcases h with h | h
-  · have h' : (1 : ℤ) ≤ |a.re| := by
-      have := abs_pos.mpr h
-      omega
-    calc (1:ℝ) ≤ |(a.re : ℝ)| := by exact_mod_cast h'
-         _ ≤ ‖GaussianInt.toComplex a‖ := by
-           rw [← show (GaussianInt.toComplex a).re = (a.re : ℝ) by
-             change (((a.re : ℂ) + (a.im : ℂ) * Complex.I).re) = _
-             simp]
-           exact Complex.abs_re_le_norm _
-  · have h' : (1 : ℤ) ≤ |a.im| := by
-      have := abs_pos.mpr h
-      omega
-    calc (1:ℝ) ≤ |(a.im : ℝ)| := by exact_mod_cast h'
-         _ ≤ ‖GaussianInt.toComplex a‖ := by
-           rw [← show (GaussianInt.toComplex a).im = (a.im : ℝ) by
-             change (((a.re : ℂ) + (a.im : ℂ) * Complex.I).im) = _
-             simp]
-           exact Complex.abs_im_le_norm _
+  have h : (1:ℝ) ≤ Complex.normSq (GaussianInt.toComplex a) := by
+    rw [← GaussianInt.intCast_real_norm]; exact_mod_cast GaussianInt.norm_pos.2 ha
+  nlinarith [norm_nonneg (GaussianInt.toComplex a), Complex.normSq_eq_norm_sq (GaussianInt.toComplex a)]
 theorem OMA.solution : type_of% @OMA.S_mo_485493.main := by
   intro H
   rintro ⟨C,hC,hcover⟩
