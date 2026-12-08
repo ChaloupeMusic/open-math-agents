@@ -7,16 +7,13 @@ private def stepA (n x : ℕ) : ℕ :=
 
 private lemma natAbs_sub_gcd (x y : ℕ) :
     Int.natAbs ((x : ℤ) - (Nat.gcd x y : ℤ)) = if x = 0 then y else x - Nat.gcd x y := by
-  by_cases hx : x = 0
-  · subst hx; simp
-  · simp only [hx, ↓reduceIte]
-    have hle : Nat.gcd x y ≤ x := Nat.gcd_le_left y (Nat.pos_of_ne_zero hx)
-    have : (x : ℤ) - (Nat.gcd x y : ℤ) = ((x - Nat.gcd x y : ℕ) : ℤ) := by omega
-    rw [this, Int.natAbs_natCast]
+  split_ifs with hx
+  · simp [hx]
+  · have := Nat.gcd_le_left y (Nat.pos_of_ne_zero hx)
+    omega
 
 private lemma a_succ_eq {n : ℕ} (hn : 1 ≤ n) : a (n + 1) = stepA n (a n) := by
-  have hne : n ≠ 0 := by omega
-  simp only [a, hne, ↓reduceIte, stepA, natAbs_sub_gcd]
+  simp only [a, show n ≠ 0 by omega, ↓reduceIte, stepA, natAbs_sub_gcd]
 
 private def smallPrime (p : ℕ) : Bool :=
   decide (2 ≤ p ∧ p ≤ 20000) &&
@@ -26,9 +23,7 @@ private lemma smallPrime_sound {p : ℕ} (h : smallPrime p = true) : p.Prime := 
   simp only [smallPrime, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
   refine Nat.prime_def_le_sqrt.mpr ⟨h.1.1, ?_⟩
   intro d hd hsq hdiv
-  have hrt : p.sqrt < 142 := Nat.sqrt_lt.mpr (by omega)
-  have hchk := h.2 d (List.mem_range.mpr (by omega))
-  have hmod : p % d = 0 := Nat.mod_eq_zero_of_dvd hdiv
+  have hchk := h.2 d (List.mem_range.mpr (by have := Nat.sqrt_lt.mpr (by omega : p < 142 * 142); omega))
   have hdlt : d < p := by
     have : d ^ 2 ≤ p := Nat.le_sqrt'.mp hsq
     nlinarith
@@ -45,9 +40,7 @@ private lemma checkRun_sound :
       ∀ n, k ≤ n → n < k + len → a n = 0 → (6 * n + 5).Prime := by
   intro len
   induction len with
-  | zero =>
-    intro k _ _ n h1 h2 _
-    omega
+  | zero => intros; omega
   | succ len ih =>
     intro k hk h n h1 h2 ha0
     simp only [checkRun, Bool.and_eq_true] at h

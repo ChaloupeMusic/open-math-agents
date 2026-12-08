@@ -22,14 +22,6 @@ lemma crec (j : ℕ) :
     simp [show ∀ n, (n + t * 4) % 4 = n % 4 by omega, show ∀ n, (n + t * 4) / 4 = t + n / 4 by omega]
     ring
 
-lemma v0 : c 0 = 1 := by decide
-lemma v1 : c 1 = 0 := by decide
-lemma v2 : c 2 = 2 := by decide
-lemma v3 : c 3 = 1 := by decide
-lemma v4 : c 4 = 4 := by decide
-lemma v5 : c 5 = 2 := by decide
-lemma v6 : c 6 = 6 := by decide
-
 lemma coeff_term (f : ℕ → ℚ) (r : ℚ) (k n : ℕ) :
     coeff n (mk f * (C r * X ^ k)) = if k ≤ n then r * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C r), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
@@ -47,18 +39,13 @@ lemma gf : mk (fun k => (c k : ℚ)) * ((1 - X) ^ 3 * (1 + X) ^ 2 * (1 + X ^ 2))
   ext n
   simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
   rcases n with _ | _ | _ | _ | _ | _ | _ | n
-  · simp [v0]
-  · simp [v0, v1]
-  · simp [v0, v1, v2] <;> norm_num
-  · simp [v0, v1, v2, v3] <;> norm_num
-  · simp [v0, v1, v2, v3, v4] <;> norm_num
-  · simp [v0, v1, v2, v3, v4, v5] <;> norm_num
-  · simp [v0, v1, v2, v3, v4, v5, v6] <;> norm_num
+  rotate_right
   · have h := crec n
     have hq : (c (n + 7) : ℚ) + c (n + 4) + c (n + 2) + c (n + 1) =
         c (n + 6) + c (n + 5) + c (n + 3) + c n := by exact_mod_cast h
     simp
     linarith
+  all_goals norm_num [c]
 
 lemma sq_even (t : ℕ) : (2 * t) ^ 2 / 4 = t ^ 2 := by
   rw [show (2 * t) ^ 2 = 4 * t ^ 2 by ring]

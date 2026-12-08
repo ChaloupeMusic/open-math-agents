@@ -9,21 +9,9 @@ open scoped Topology
 private lemma qualifies_quadratic (k : ℕ) (hk : 0 < k) :
     qualifies (k ^ 2 + 2 * k) := by
   have hl : k ^ 2 < k ^ 2 + 2 * k := by omega
-  have hu : k ^ 2 + 2 * k < (k + 1) ^ 2 := by nlinarith
   refine ⟨by omega, ?_, 1, ?_, one_dvd _⟩
-  · rintro ⟨a, ha⟩
-    have hs : a ^ 2 = k ^ 2 + 2 * k := by simpa [pow_two] using ha.symm
-    rcases le_or_gt a k with h | h
-    · have : a ^ 2 ≤ k ^ 2 := by gcongr
-      omega
-    · have hsucc : k + 1 ≤ a := Nat.succ_le_of_lt h
-      have : (k + 1) ^ 2 ≤ a ^ 2 := by gcongr
-      omega
-  · refine ⟨⟨by decide, k + 1, ?_⟩, ?_⟩
-    · simp only [one_pow, mul_one]
-      ring
-    · intro y hy
-      exact hy.1
+  · refine fun ⟨a, ha⟩ => Nat.not_exists_sq (m := k) ?_ ?_ ⟨a, ha.symm⟩ <;> nlinarith
+  · exact ⟨⟨by decide, k + 1, by simp only [one_pow, mul_one]; ring⟩, fun y hy => hy.1⟩
 
 private lemma qualifies_infinite : (Set.ofPred qualifies).Infinite := by
   apply Set.infinite_of_not_bddAbove

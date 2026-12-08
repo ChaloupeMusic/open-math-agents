@@ -22,37 +22,16 @@ theorem stern_par (n : ℕ) : (stern n % 2 = 0 ↔ n % 3 = 0) ∧ (1 ≤ n → 0
     · obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
       · have h1 := ih k (by omega)
         rw [s_even k (by omega)]
-        refine ⟨?_, fun _ => h1.2 (by omega)⟩
-        rw [h1.1]
         omega
       · have h1 := ih k (by omega)
         have h2 := ih (k + 1) (by omega)
         rw [s_odd k (by omega)]
-        have p1 := h1.2 (by omega)
-        have p2 := h2.2 (by omega)
+        obtain ⟨h3, h4⟩ := h1
+        obtain ⟨h5, h6⟩ := h2
+        have := h4 (by omega)
+        have := h6 (by omega)
         refine ⟨?_, fun _ => by omega⟩
-        have a1 := h1.1
-        have a2 := h2.1
-        have b1 : stern k % 2 < 2 := Nat.mod_lt _ (by norm_num)
-        have b2 : stern (k + 1) % 2 < 2 := Nat.mod_lt _ (by norm_num)
-        generalize stern k = x at *
-        generalize stern (k + 1) = y at *
-        have c1 : ¬ x % 2 = 0 ∨ k % 3 = 0 := by tauto
-        have c2 : x % 2 = 0 ∨ ¬ k % 3 = 0 := by tauto
-        have c3 : ¬ y % 2 = 0 ∨ (k + 1) % 3 = 0 := by tauto
-        have c4 : y % 2 = 0 ∨ ¬ (k + 1) % 3 = 0 := by tauto
-        have hk3 : k % 3 < 3 := Nat.mod_lt _ (by norm_num)
-        have e1 : (2 * k + 1) % 3 = (2 * (k % 3) + 1) % 3 := by omega
-        have e2 : (k + 1) % 3 = (k % 3 + 1) % 3 := by omega
-        rw [e1]
-        rw [e2] at c3 c4
-        clear a1 a2 h1 h2 e1 e2 ih
-        generalize k % 3 = r at *
-        rw [Nat.add_mod]
-        interval_cases r <;>
-        rcases Nat.mod_two_eq_zero_or_one x with hx | hx <;>
-          rcases Nat.mod_two_eq_zero_or_one y with hy | hy <;> rw [hx, hy] <;>
-          constructor <;> intro h <;> omega
+        rcases (by omega : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2) with h | h | h <;> omega
 
 theorem stern_three : stern 3 = 2 := by
   rw [stern]; simp [stern]

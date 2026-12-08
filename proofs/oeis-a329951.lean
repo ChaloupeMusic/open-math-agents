@@ -5,34 +5,24 @@ open OMA.S_oeis_a329951
 private theorem admissible (n p ℓ : ℕ) (hp : p.Prime)
     (hpnd : ¬ (p : ℤ) ∣ oddInput n) (hℓ : ℓ.Prime) :
     ∃ t : ℤ, ¬ (ℓ : ℤ) ∣ t * (2 * (p : ℤ) * t - oddInput n) := by
+  by_contra! h
+  have h1 := h 1
+  simp only [one_mul, mul_one] at h1
+  have h2 := h 2
   by_cases hℓ2 : ℓ = 2
   · subst ℓ
-    refine ⟨1, ?_⟩
-    simp only [mul_one, one_mul, Nat.cast_ofNat, oddInput]
+    simp only [Nat.cast_ofNat, oddInput] at h1
     omega
   · have hPrime : Prime (ℓ : ℤ) := Nat.prime_iff_prime_int.mp hℓ
-    have hnd2 : ¬ (ℓ : ℤ) ∣ (2 : ℤ) := by
-      intro hd
-      have hdNat : ℓ ∣ 2 := by exact_mod_cast hd
-      exact hℓ2 ((Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).mp hdNat)
-    by_cases h₁ : (ℓ : ℤ) ∣ 2 * (p : ℤ) - oddInput n
-    · refine ⟨2, ?_⟩
-      intro hprod
-      have h₂ := (hPrime.dvd_mul.mp hprod).resolve_left hnd2
-      have hSlope : (ℓ : ℤ) ∣ 2 * (p : ℤ) := by
-        calc
-          (ℓ : ℤ) ∣ (2 * (p : ℤ) * 2 - oddInput n) - (2 * (p : ℤ) - oddInput n) :=
-            dvd_sub h₂ h₁
-          _ = 2 * (p : ℤ) := by ring
-      have hInput : (ℓ : ℤ) ∣ oddInput n := by
-        calc
-          (ℓ : ℤ) ∣ 2 * (p : ℤ) - (2 * (p : ℤ) - oddInput n) := dvd_sub hSlope h₁
-          _ = oddInput n := by ring
-      have hFactor := (hPrime.dvd_mul.mp hSlope).resolve_left hnd2
-      have hFactorNat : ℓ ∣ p := by exact_mod_cast hFactor
-      have heq := (Nat.prime_dvd_prime_iff_eq hℓ hp).mp hFactorNat
-      exact hpnd (heq ▸ hInput)
-    · exact ⟨1, by simpa using h₁⟩
+    have hnd2 : ¬ (ℓ : ℤ) ∣ 2 := by
+      exact_mod_cast fun hd : ℓ ∣ 2 => hℓ2 ((Nat.prime_dvd_prime_iff_eq hℓ Nat.prime_two).mp hd)
+    have h3 := (hPrime.dvd_mul.mp h2).resolve_left hnd2
+    have h4 : (ℓ : ℤ) ∣ 2 * (p : ℤ) := by
+      rw [show 2 * (p : ℤ) = (2 * (p : ℤ) * 2 - oddInput n) - (2 * (p : ℤ) - oddInput n) by ring]
+      exact dvd_sub h3 h1
+    have h5 := (hPrime.dvd_mul.mp h4).resolve_left hnd2
+    obtain rfl := (Nat.prime_dvd_prime_iff_eq hℓ hp).mp (by exact_mod_cast h5)
+    exact hpnd (by simpa using dvd_sub h4 h1)
 
 private theorem infinitePrimePairs (hDickson : DicksonConjecture)
     (n p : ℕ) (hp : p.Prime) (hpnd : ¬ (p : ℤ) ∣ oddInput n) :

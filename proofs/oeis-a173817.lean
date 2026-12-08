@@ -2,18 +2,13 @@ import OMAStatements.S_oeis_a173817
 import Mathlib
 open OMA.S_oeis_a173817
 
-private theorem primeOdd (i : ℕ) (hi : 0 < i) : Nat.nth Nat.Prime i % 2 = 1 := by
-  have hg : Nat.nth Nat.Prime 0 < Nat.nth Nat.Prime i := Nat.nth_strictMono Nat.infinite_setOfPred_prime hi
-  have h2 : Nat.nth Nat.Prime 0 = 2 := by simp
-  obtain ⟨k, hk⟩ := (Nat.prime_nth_prime i).odd_of_ne_two (by exact ne_of_gt (h2 ▸ hg))
-  omega
+private theorem primeOdd (i : ℕ) (hi : 0 < i) : Nat.nth Nat.Prime i % 2 = 1 :=
+  (Nat.prime_nth_prime i).eq_two_or_odd.resolve_left fun h => by
+    have := Nat.nth_strictMono Nat.infinite_setOfPred_prime hi
+    rw [h] at this; simp at this
 
 private theorem dist_mod (a b : ℕ) : (Nat.dist a b) % 2 = (a + b) % 2 := by
-  rcases le_total a b with h | h
-  · rw [Nat.dist_eq_sub_of_le h]
-    omega
-  · rw [Nat.dist_comm, Nat.dist_eq_sub_of_le h]
-    omega
+  unfold Nat.dist; omega
 
 private theorem parity : ∀ n, difference (n + 1) 0 % 2 = 1 ∧
     ∀ i, 0 < i → difference (n + 1) i % 2 = 0 := by

@@ -5,8 +5,6 @@ import Mathlib
 -- sequences vanishing below k, E_k multiples of the k-th unit sequence, phi = id - shift.
 -- phi is the identity on graded pieces, but the coordinate sum of phi(f) is 0, so phi is not onto.
 
-namespace MO273275
-
 abbrev V := ℕ →₀ ℚ
 
 noncomputable def F (k : ℕ) : Submodule ℚ V := Finsupp.supported ℚ ℚ (Set.Ici k)
@@ -79,15 +77,8 @@ theorem approx (k : ℕ) (w : V) (hw : w ∈ F k) : ∃ v ∈ F k, w - φ v ∈ 
 theorem L_phi (f : V) : L (φ f) = 0 := by
   simp [φ, L, S, Finsupp.linearCombination_mapDomain, Function.comp_def]
 
-end MO273275
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_273275.main) := by
   intro h
-  open MO273275 in
-  have hE : ∃ E : ℕ → Submodule ℚ V, (∀ k, E k ≤ F k ∧ E k ⊔ F (k + 1) = F k ∧
-      Disjoint (E k) (F (k + 1))) ∧ DirectSum.IsInternal E :=
-    ⟨E, fun k => ⟨E_le k, E_sup k, E_disj k⟩, E_internal⟩
-  open MO273275 in
-  obtain ⟨f, hf⟩ := (h ℚ V V F F F_zero F_anti F_zero F_anti hE hE φ pres strict approx).2
+  obtain ⟨f, hf⟩ := (h ℚ V V F F F_zero F_anti F_zero F_anti ⟨E, fun k => ⟨E_le k, E_sup k, E_disj k⟩, E_internal⟩ ⟨E, fun k => ⟨E_le k, E_sup k, E_disj k⟩, E_internal⟩ φ pres strict approx).2
     (Finsupp.single 0 1)
-  simpa [hf, MO273275.L] using MO273275.L_phi f
+  simpa [hf, L] using L_phi f

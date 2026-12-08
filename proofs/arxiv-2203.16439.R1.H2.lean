@@ -9,13 +9,6 @@ namespace OMA.P_A2203R1H2
 
 open OMA.S_arxiv_2203_16439 OMA.R_arxiv_2203_16439_R1
 
-theorem sq_sign {a : ℤ} (ha : a = 1 ∨ a = -1) : a * a = 1 := by
-  rcases ha with rfl | rfl <;> decide
-
-theorem sign_mul {a b : ℤ} (ha : a = 1 ∨ a = -1) (hb : b = 1 ∨ b = -1) :
-    a * b = 1 ∨ a * b = -1 := by
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
-
 theorem row_sum {n : ℕ} {H : Matrix (Fin n) (Fin n) ℤ} {c : ℤ}
     (h : H.mulVec (fun _ => 1) = c • (fun _ => 1)) (i : Fin n) : ∑ k, H i k = c := by
   have := congrFun h i
@@ -28,7 +21,7 @@ theorem h2 : OMA.R_arxiv_2203_16439_R1.H2 := by
     have dA := hadamard_row_dot hA
     have dB := hadamard_row_dot hB
     refine regular_of_rows ((finCongr (mul_pow a b 2)).trans finProdFinEquiv.symm)
-      (fun x y => A x.1 y.1 * B x.2 y.2) (fun x y => sign_mul (hA.1 _ _) (hB.1 _ _)) ?_ ?_
+      (fun x y => A x.1 y.1 * B x.2 y.2) (fun x y => signs_mul (hA.1 _ _) (hB.1 _ _)) ?_ ?_
     · rintro ⟨i1, i2⟩ ⟨j1, j2⟩
       rw [Fintype.sum_prod_type]
       have e : ∀ k1 k2, A i1 k1 * B i2 k2 * (A j1 k1 * B j2 k2) =
@@ -46,14 +39,14 @@ theorem h2 : OMA.R_arxiv_2203_16439_R1.H2 := by
     have dH := hadamard_row_dot hH
     refine regular_of_rows ((finCongr (sq r)).trans finProdFinEquiv.symm)
       (fun x y => H x.1 x.2 * H x.1 y.1 * H x.2 y.2 * H y.1 y.2)
-      (fun x y => sign_mul (sign_mul (sign_mul (hH.1 _ _) (hH.1 _ _)) (hH.1 _ _)) (hH.1 _ _))
+      (fun x y => signs_mul (signs_mul (signs_mul (hH.1 _ _) (hH.1 _ _)) (hH.1 _ _)) (hH.1 _ _))
       ?_ ?_
     · rintro ⟨i, j⟩ ⟨i', j'⟩
       rw [Fintype.sum_prod_type]
       have e : ∀ k l, H i j * H i k * H j l * H k l * (H i' j' * H i' k * H j' l * H k l) =
           (H i j * H i' j') * ((H i k * H i' k) * (H j l * H j' l)) := by
         intro k l
-        have := sq_sign (hH.1 k l)
+        have := signs_sq (hH.1 k l)
         linear_combination (H i j * H i' j' * H i k * H i' k * H j l * H j' l) * this
       simp only [e]
       have e2 : ∀ k, ∑ l, H i j * H i' j' * (H i k * H i' k * (H j l * H j' l)) =
@@ -67,7 +60,7 @@ theorem h2 : OMA.R_arxiv_2203_16439_R1.H2 := by
       by_cases h1 : i = i' <;> by_cases h2 : j = j'
       · subst h1; subst h2
         simp only [if_true]
-        have := sq_sign (hH.1 i j)
+        have := signs_sq (hH.1 i j)
         push_cast
         linear_combination ((r : ℤ) ^ 2) * this
       · simp [h1, h2]
@@ -86,7 +79,7 @@ theorem h2 : OMA.R_arxiv_2203_16439_R1.H2 := by
         intro k
         rw [dH k j]
       simp only [e2, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-      have := sq_sign (hH.1 i j)
+      have := signs_sq (hH.1 i j)
       linear_combination (r : ℤ) * this
 
 end OMA.P_A2203R1H2

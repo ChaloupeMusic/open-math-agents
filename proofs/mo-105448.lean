@@ -1,49 +1,26 @@
 import OMAStatements.S_mo_105448
 
--- Credit: @BulletproofXXII
+open OMA.S_mo_105448 Finset
 
-open OMA.S_mo_105448
+noncomputable section
 
-private def interval : Finset ℤ := {-2, -1, 0, 1}
-
-private theorem mem_interval (z : ℤ) : z ∈ interval ↔ -2 ≤ z ∧ z ≤ 1 := by
-  simp [interval]
-  omega
-private def box := interval ×ˢ interval ×ˢ interval ×ˢ interval
+private def B := Icc (-2 : ℤ) 1 ×ˢ Icc (-2 : ℤ) 1 ×ˢ Icc (-2 : ℤ) 1 ×ˢ Icc (-2 : ℤ) 1
 
 private def count (n : ℕ) : ℕ :=
-  (box.filter fun z => Q z.1 z.2.1 z.2.2.1 z.2.2.2 = (n : ℤ)).card
-
-private theorem bounds {x t : ℤ} (ht : 1 ≤ t) (ht' : t ≤ 4)
-    (h : (5 * x + t) ^ 2 ≤ 120) : -2 ≤ x ∧ x ≤ 1 := by
-  constructor
-  · by_contra! hn
-    have : 5 * x + t ≤ -11 := by omega
-    nlinarith [sq_nonneg (5 * x + t + 11)]
-  · by_contra! hn
-    have : 11 ≤ 5 * x + t := by omega
-    nlinarith [sq_nonneg (5 * x + t - 11)]
+  (B.filter fun z => Q z.1 z.2.1 z.2.2.1 z.2.2.2 = (n : ℤ)).card
 
 private theorem count_eq {n : ℕ} (hn : n ≤ 12) : r n = count n := by
   rw [count, ← Set.ncard_coe_finset]
   unfold r
   congr 1
   ext ⟨a, b, c, d⟩
-  simp only [Set.mem_ofPred_eq, Finset.coe_filter, box, Finset.mem_product, mem_interval]
-  constructor
-  · intro h
-    have key : (5 * a + 1) ^ 2 + (5 * b + 2) ^ 2 + (5 * c + 3) ^ 2 + (5 * d + 4) ^ 2 +
-        (5 * (a + b + c + d) + 10) ^ 2 = 10 * Q a b c d := by unfold Q; ring
-    rw [h] at key
-    have hn' : (n : ℤ) ≤ 12 := by exact_mod_cast hn
-    have s₁ := sq_nonneg (5 * a + 1)
-    have s₂ := sq_nonneg (5 * b + 2)
-    have s₃ := sq_nonneg (5 * c + 3)
-    have s₄ := sq_nonneg (5 * d + 4)
-    have s₅ := sq_nonneg (5 * (a + b + c + d) + 10)
-    refine ⟨⟨bounds (t := 1) (by decide) (by decide) ?_, bounds (t := 2) (by decide) (by decide) ?_,
-      bounds (t := 3) (by decide) (by decide) ?_, bounds (t := 4) (by decide) (by decide) ?_⟩, h⟩ <;> linarith
-  · exact And.right
+  simp only [Set.mem_ofPred_eq, coe_filter, B, mem_product, mem_Icc]
+  refine ⟨fun h => ⟨?_, h⟩, And.right⟩
+  have hn' : (n : ℤ) ≤ 12 := by exact_mod_cast hn
+  unfold Q at h
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;>
+    nlinarith [sq_nonneg (5 * a + 1), sq_nonneg (5 * b + 2), sq_nonneg (5 * c + 3), sq_nonneg (5 * d + 4),
+      sq_nonneg (5 * (a + b + c + d) + 10)]
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in

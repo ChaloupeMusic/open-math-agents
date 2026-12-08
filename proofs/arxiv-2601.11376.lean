@@ -23,16 +23,13 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2601_11376.main := by
       exact (show q ≤ d by unfold d Nat.dist; omega).trans (Nat.le_mul_of_pos_left _ hp)
   let A := max (p ^ 3) (k * q ^ 3); let B := d * q * k * p
   have hpsq : p ^ 2 < B := by dsimp [B]; nlinarith [Nat.mul_lt_mul_of_pos_right hpB hp]
-  have hB : 1 < B := by nlinarith [Nat.le_self_pow (by decide : 2 ≠ 0) p]
+  have hB : 1 < B := (Nat.one_le_pow _ _ hp).trans_lt hpsq
   have hbnd : A ^ 2 < B ^ 3 := by
-    dsimp [A]; rcases le_total (k * q ^ 3) (p ^ 3) with h | h
-    · rw [max_eq_left h, show (p ^ 3) ^ 2 = (p ^ 2) ^ 3 by ring]; exact Nat.pow_lt_pow_left hpsq (by decide)
-    · rw [max_eq_right h]
-      calc (k * q ^ 3) ^ 2 = k ^ 2 * (q * q) ^ 3 := by ring
-        _ < k ^ 3 * (q * q) ^ 3 := Nat.mul_lt_mul_of_pos_right (by nlinarith [Nat.mul_le_mul_right (k ^ 2) hk]) (by positivity)
-        _ ≤ k ^ 3 * (q * (p * d)) ^ 3 := by gcongr
-        _ = B ^ 3 := by dsimp [B]; ring
+    dsimp [A]; rcases max_choice (p ^ 3) (k * q ^ 3) with h | h <;> rw [h]
+    · rw [pow_right_comm]; exact Nat.pow_lt_pow_left hpsq (by decide)
+    · calc (k * q ^ 3) ^ 2 < (k * q ^ 2) ^ 3 := by nlinarith [pow_pos hq 6, Nat.mul_le_mul_right (k ^ 2 * q ^ 6) hk]
+        _ ≤ B ^ 3 := by gcongr; dsimp [B]; nlinarith [Nat.mul_le_mul_left (k * q) hqB]
   have hA : 0 < A := (pow_pos hp 3).trans_le (le_max_left _ _)
   have hlog := Real.log_lt_log (by positivity : 0 < (A : ℝ) ^ 2) (by exact_mod_cast hbnd : (A : ℝ) ^ 2 < (B : ℝ) ^ 3)
-  rw [Real.log_pow, Real.log_pow] at hlog; push_cast at hlog
+  push_cast [Real.log_pow] at hlog
   exact (div_lt_iff₀ (Real.log_pos (by exact_mod_cast hB))).2 (by linarith)

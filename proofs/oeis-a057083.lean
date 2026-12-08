@@ -8,8 +8,7 @@ private def b (n r : ℕ) : ℤ :=
 
 private theorem truncate_b (n r : ℕ) :
     (∑ j ∈ range (n/3+1), (-1)^j * (n.choose (3*j+r) : ℤ)) = b n r := by
-  apply sum_subset (range_mono (by omega))
-  intro j hj hj'
+  refine sum_subset (range_mono (by omega)) fun j hj hj' => ?_
   simp only [mem_range] at hj hj'
   rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
 
@@ -42,21 +41,9 @@ private theorem b_two (n : ℕ) : b n 2 = z n := by
   | 0 | 1 | 2 | 3 => decide
   | n+4 =>
     change b (n+4) 2 = 3 * a (n+1) - 3 * a n
-    have h₁ := b_two (n+3)
-    have h₀ := b_two (n+2)
-    change b (n+3) 2 = a (n+1) at h₁
-    change b (n+2) 2 = a n at h₀
-    rw [← h₁, ← h₀]
-    have h : b (n+1) 0 - b (n+1) 1 + b (n+1) 2 = 0 := by
-      rw [b_wrap, b_next n 0, b_next n 1]
-      ring
-    have hu := b_wrap (n+1)
-    have hv := b_next (n+1) 0
-    have hw := b_next (n+1) 1
-    have hv' := b_next (n+2) 0
-    have hw' := b_next (n+2) 1
-    have hw'' := b_next (n+3) 1
-    linarith
+    rw [← show b (n+3) 2 = a (n+1) from b_two (n+3), ← show b (n+2) 2 = a n from b_two (n+2)]
+    linarith [b_wrap n, b_next n 0, b_next n 1, b_wrap (n+1), b_next (n+1) 0, b_next (n+1) 1, b_next (n+2) 0, b_next (n+2) 1,
+      b_next (n+3) 1]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a057083.main := by
   intro K V _ _ _ M hM n

@@ -9,14 +9,6 @@ open Finset Nat
 
 namespace A339621
 
-theorem fib_prefix_sum (t : ℕ) :
-    (∑ i ∈ range t, fib i) + 1 = fib (t + 1) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [sum_range_succ, fib_add_two (n := t)]
-    omega
-
 theorem term_lt_sum {s : Finset ℕ} (h1 : 1 ∈ s) (hs : 1 < ∑ x ∈ s, x)
     {d : ℕ} (hd : d ∈ s) : d < ∑ x ∈ s, x := by
   by_cases he : d = 1
@@ -48,8 +40,7 @@ theorem previous_mem {s : Finset ℕ} {t : ℕ} (h1 : 1 ∈ s)
       ∑ i ∈ range (t + 1), fib i := by
     exact sum_image_le_of_nonneg (f := fun x : ℕ => x) (fun i _ => zero_le i)
   have hle := (sum_le_sum_of_subset (f := fun x : ℕ => x) hsub).trans hcap
-  have hfull : (∑ i ∈ range (t + 1), fib i) + 1 = fib (t + 2) :=
-    fib_prefix_sum (t + 1)
+  have hfull : (∑ i ∈ range (t + 1), fib i) + 1 = fib (t + 2) := (Nat.fib_succ_eq_succ_sum _).symm
   omega
 
 theorem odd_impossible (k : ℕ) (s : Finset ℕ) (h1 : 1 ∈ s)
@@ -88,17 +79,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a339621.main := by
   intro m ⟨j, hj⟩
   let s := (m ^ 2 + 1).divisors.filter
     (fun d => d ∈ (range (d + 2)).image fib)
-  have h1 : 1 ∈ s := by
-    apply mem_filter.mpr
-    refine ⟨mem_divisors.mpr ⟨one_dvd _, by positivity⟩, ?_⟩
-    exact mem_image.mpr ⟨1, by decide, rfl⟩
-  have hf (d : ℕ) (hd : d ∈ s) : ∃ i, fib i = d := by
-    obtain ⟨i, _, hi⟩ := mem_image.mp (mem_filter.mp hd).2
-    exact ⟨i, hi⟩
-  by_cases he : j % 2 = 0
-  · exact ⟨j / 2, by rwa [show 2 * (j / 2) = j by omega]⟩
-  by_cases hone : j = 1
-  · exact ⟨1, by subst j; exact hj⟩
-  let k := (j - 3) / 2
-  have hidx : j = 2 * k + 3 := by dsimp [k]; omega
-  exact False.elim (A339621.odd_impossible k s h1 hf (hidx ▸ hj))
+  have h1 : 1 ∈ s := mem_filter.mpr ⟨mem_divisors.mpr ⟨one_dvd _, by positivity⟩, mem_image.mpr ⟨1, by decide, rfl⟩⟩
+  have hf (d : ℕ) (hd : d ∈ s) : ∃ i, fib i = d :=
+    let ⟨i, _, hi⟩ := mem_image.mp (mem_filter.mp hd).2
+    ⟨i, hi⟩
+  obtain ⟨n, rfl | rfl⟩ := Nat.even_or_odd' j
+  · exact ⟨n, hj⟩
+  · rcases n with _ | k
+    · exact ⟨1, hj⟩
+    · exact (A339621.odd_impossible k s h1 hf hj).elim

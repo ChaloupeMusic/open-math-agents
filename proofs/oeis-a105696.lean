@@ -14,13 +14,13 @@ open PowerSeries
 
 theorem c_succ (f : ℚ⟦X⟧) (c : ℚ) (m : ℕ) :
     coeff (m + 1) (f * (1 - C c * X)) = coeff (m + 1) f - c * coeff m f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_succ_mul_X]
+  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, coeff_mul_C,
+    coeff_succ_mul_X]
   ring
 
 theorem c_zero (f : ℚ⟦X⟧) (c : ℚ) : coeff 0 (f * (1 - C c * X)) = coeff 0 f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_zero_mul_X]
+  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, coeff_mul_C,
+    coeff_zero_mul_X]
   ring
 
 theorem ode (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X)) :
@@ -57,7 +57,7 @@ theorem relA (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X))
     3 * coeff (0 + 1 + 1 + 1) F - 7 * coeff (0 + 1 + 1) F - coeff (0 + 1) F -
       3 * coeff 0 F = 0 := by
   have h := congrArg (coeff (0 + 1 + 1)) (ode F hF)
-  simp only [c_succ, c_zero, map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X,
+  simp only [c_succ, c_zero, map_add, coeff_mul_C, coeff_succ_mul_X,
     coeff_derivative] at h
   push_cast at h
   linear_combination h
@@ -67,7 +67,7 @@ theorem relB (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X))
       (-3 * ((m : ℚ) + 4) + 2) * coeff (m + 1 + 1 + 1) F +
       (-((m : ℚ) + 4) + 2) * coeff (m + 1 + 1) F + 3 * (m : ℚ) * coeff (m + 1) F = 0 := by
   have h := congrArg (coeff (m + 1 + 1 + 1)) (ode F hF)
-  simp only [c_succ, map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_succ_mul_X,
+  simp only [c_succ, map_add, coeff_mul_C, coeff_succ_mul_X,
     coeff_derivative] at h
   push_cast at h
   linear_combination h
@@ -77,10 +77,7 @@ end A105696Aux
 theorem OMA.solution : type_of% @OMA.S_oeis_a105696.main := by
   intro F hF _ n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 + 1 + 1 := ⟨n - 3, by omega⟩
-  have e1 : j + 1 + 1 + 1 - 1 = j + 1 + 1 := rfl
-  have e2 : j + 1 + 1 + 1 - 2 = j + 1 := rfl
-  have e3 : j + 1 + 1 + 1 - 3 = j := rfl
-  rw [e1, e2, e3]
+  simp only [Nat.reduceSubDiff, Nat.add_sub_cancel]
   cases j with
   | zero =>
     have r := A105696Aux.relA F hF

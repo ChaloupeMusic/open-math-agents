@@ -14,7 +14,7 @@ Source: https://oeis.org/A123723. Original proof: @Solitude1312, PR #26936.
 Previous proof revision: @colorcatalyst (ffdffe4de19a2fa39fad63c1211652996e8dab7f).
 -/
 
-open OMA.S_oeis_a123723
+open OMA.S_oeis_a123723 Finset
 
 namespace OMA.A123723
 
@@ -31,30 +31,23 @@ lemma mir (q k : ℕ) (hk : k ≤ 2 * q) :
   push_cast [hk]
   ring
 
-lemma fld (q : ℕ) (hq : 0 < q) :
-    squares (4 * q) = (Finset.range (q + 1)).image (fun k => k ^ 2 % (4 * q)) := by
+lemma fld (q : ℕ) :
+    squares (4 * q) ⊆ (range (q + 1)).image (fun k => k ^ 2 % (4 * q)) := by
   have small (j : ℕ) (hj : j < 2 * q) : ∃ t ≤ q, t ^ 2 ≡ j ^ 2 [MOD 4 * q] := by
     by_cases h : j ≤ q
     · exact ⟨j, h, Nat.ModEq.rfl⟩
     · exact ⟨2 * q - j, by omega, mir q j hj.le⟩
-  ext s
-  unfold squares
-  simp only [Finset.mem_image, Finset.mem_range]
-  constructor
-  · rintro ⟨k, hk, rfl⟩
-    by_cases h : k < 2 * q
-    · obtain ⟨t, ht, he⟩ := small k h
-      exact ⟨t, by omega, he⟩
-    · let j := k - 2 * q
-      have hj : j < 2 * q := by dsimp [j]; omega
-      have hk' : k = j + 2 * q := by dsimp [j]; omega
-      obtain ⟨t, ht, he⟩ := small j hj
-      exact ⟨t, by omega, hk' ▸ he.trans (shf q j).symm⟩
-  · rintro ⟨k, hk, rfl⟩
-    exact ⟨k, by omega, rfl⟩
+  intro s hs
+  obtain ⟨k, hk, rfl⟩ := mem_image.1 hs
+  simp only [mem_image, mem_range]
+  by_cases h : k < 2 * q
+  · obtain ⟨t, ht, he⟩ := small k h
+    exact ⟨t, by omega, he⟩
+  · obtain ⟨t, ht, he⟩ := small (k - 2 * q) (by simp at hk; omega)
+    exact ⟨t, by omega, by have := he.trans (shf q (k - 2 * q)).symm; rwa [Nat.sub_add_cancel (not_lt.1 h)] at this⟩
 
 lemma col (u v : ℕ) (hv : 2 ≤ v) (hvu : v ≤ u) :
-    ¬ Set.InjOn (fun k : ℕ => k ^ 2 % (4 * (u * v))) (Finset.range (u * v + 1)) := by
+    ¬ Set.InjOn (fun k : ℕ => k ^ 2 % (4 * (u * v))) (range (u * v + 1)) := by
   intro hinj
   have hu := Nat.mul_le_mul_left u hv
   have hsum : u + v ≤ u * v := by omega
@@ -64,32 +57,26 @@ lemma col (u v : ℕ) (hv : 2 ≤ v) (hvu : v ≤ u) :
     push_cast [hvu]
     ring
   have he := hinj (x₁ := u - v) (x₂ := u + v)
-    (Finset.mem_range.mpr (by omega)) (Finset.mem_range.mpr (by omega)) hmod
+    (mem_range.mpr (by omega)) (mem_range.mpr (by omega)) hmod
   omega
 
 lemma pfc {q : ℕ} (hq : 2 ≤ q)
     (hcount : (squares (4 * q)).card = q + 1) : q.Prime := by
-  rw [fld q (by omega)] at hcount
-  have hi := Finset.card_image_iff.mp (hcount.trans (Finset.card_range (q + 1)).symm)
+  have hi : Set.InjOn (fun k : ℕ => k ^ 2 % (4 * q)) (range (q + 1)) :=
+    card_image_iff.1 (le_antisymm card_image_le
+      (by rw [card_range]; exact hcount.symm.le.trans (card_le_card (fld q))))
   by_contra hn
-  obtain ⟨u, v, hu, hv, he⟩ := (Nat.not_prime_iff_exists_mul_eq hq).mp hn
-  have hu2 : 2 ≤ u := by
-    by_contra! h
-    rcases (show u = 0 ∨ u = 1 by omega) with rfl | rfl <;> simp_all
-  have hv2 : 2 ≤ v := by
-    by_contra! h
-    rcases (show v = 0 ∨ v = 1 by omega) with rfl | rfl <;> simp_all
-  rcases le_total v u with huv | hvu
-  · exact col u v hv2 huv (he ▸ hi)
-  · have he' : v * u = q := (Nat.mul_comm v u).trans he
-    exact col v u hu2 hvu (he' ▸ hi)
+  have h3 := Nat.minFac_sq_le_self (by omega) hn
+  have h2 := Nat.minFac_prime (show q ≠ 1 by omega)
+  exact col (q / q.minFac) q.minFac h2.two_le
+    ((Nat.le_div_iff_mul_le h2.pos).2 (by rwa [sq] at h3)) (by rw [Nat.div_mul_cancel q.minFac_dvd]; exact hi)
 
 lemma conjecture (m : ℕ) (hm : qualifies m) (hi : 4 ≤ preceding m) (hd : 4 ∣ m) :
     (m / 4).Prime := by
   have hr : preceding m ≤ m - 1 := by
     classical
     unfold preceding
-    simpa using (Finset.card_filter_le (Finset.Ico 1 m) qualifies)
+    simpa using (card_filter_le (Ico 1 m) qualifies)
   obtain ⟨q, he⟩ := hd
   have hq : 1 < q := by omega
   have hc := hm.2

@@ -10,6 +10,7 @@ is `2k`-regular, has `5k²` edges, and any two of its edges are joined by an edg
 open Erdos934
 
 namespace OMA934h2
+open Classical
 
 /-- Blow-up of `C₅` on `Fin (5 * k)`: the class of `u` is `u % 5`, and classes `i`, `i + 1`
 (mod `5`) are completely joined. -/
@@ -18,7 +19,6 @@ def B (k : ℕ) : SimpleGraph (Fin (5 * k)) where
   symm := ⟨fun _ _ h => Or.symm h⟩
   loopless := ⟨fun _ h => by omega⟩
 
-instance (k : ℕ) : DecidableRel (B k).Adj := fun u v => by unfold B; infer_instance
 
 /-- Each residue class mod `5` in `Fin (5 * k)` has `k` elements. -/
 lemma card_class (k r : ℕ) (hr : r < 5) :
@@ -59,11 +59,7 @@ lemma not_far (k : ℕ) : ¬ HasFarEdges (B k) 2 := by
     intro a b hab hle
     rw [SimpleGraph.edist_eq_one_iff_adj.mpr hab] at hle
     norm_num at hle
-  rcases key with hk | hk | hk | hk
-  · exact bad _ _ hk (h u (by simp) w (by simp))
-  · exact bad _ _ hk (h u (by simp) x (by simp))
-  · exact bad _ _ hk (h v (by simp) w (by simp))
-  · exact bad _ _ hk (h v (by simp) x (by simp))
+  rcases key with hk | hk | hk | hk <;> exact bad _ _ hk (h _ (by simp) _ (by simp))
 
 theorem main_H1 : OMA.R_Erdos934_erdos_934_variants_h_two_R1.H1 := by
   unfold OMA.R_Erdos934_erdos_934_variants_h_two_R1.H1

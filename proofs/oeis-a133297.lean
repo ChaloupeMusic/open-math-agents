@@ -14,20 +14,7 @@ private theorem finite_part (n : ℕ) (hn : 1 ≤ n) :
     cases n <;> simp_all [Nat.factorial_succ]
   rw [a, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_nbij' (n - ·) (n - ·) ?_ ?_ ?_ ?_ ?_
-  · intro k hk
-    simp only [mem_Icc] at hk
-    simp only [mem_range]
-    omega
-  · intro j hj
-    simp only [mem_range] at hj
-    simp only [mem_Icc]
-    omega
-  · intro k hk
-    simp only [mem_Icc] at hk
-    omega
-  · intro j hj
-    simp only [mem_range] at hj
-    omega
+  iterate 4 (intro k hk; simp only [mem_Icc, mem_range] at *; omega)
   · intro k hk
     obtain ⟨_, hk⟩ := mem_Icc.mp hk
     have sign : (-1 : ℝ) ^ n = (-1) ^ k * (-1) ^ (n-k) := by

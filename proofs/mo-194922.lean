@@ -15,7 +15,6 @@ private theorem rem_limit : Tendsto (fun z : ℂ => Complex.Gamma z - z⁻¹) (�
  simp only [Function.comp_def, slope, vsub_eq_sub, add_sub_cancel_right, smul_eq_mul, Complex.Gamma_one]
  rw [Complex.Gamma_add_one z hz']
  field_simp
- <;> ring
 private theorem path_limit (x : ℝ) : Tendsto (fun h : ℝ => (Complex.Gamma ((x : ℂ) * (h : ℂ)^2 + Complex.I * h)).re) (𝓝[≠] 0) (𝓝 (x - Real.eulerMascheroniConstant)) := by
  let p : ℝ → ℂ := fun h => (x : ℂ) * (h : ℂ)^2 + Complex.I * h
  have hp0 (h : ℝ) (hh : h ≠ 0) : p h ≠ 0 := by
@@ -51,14 +50,8 @@ private theorem path_limit (x : ℝ) : Tendsto (fun h : ℝ => (Complex.Gamma ((
  simpa [p, Complex.sub_re, sub_add_cancel, sub_eq_add_neg, add_comm] using hh
 
 theorem OMA.solution : type_of% @OMA.S_mo_194922.main := by
- constructor
- · have hp := path_limit 0
-   have hn := hp.comp (show Tendsto (fun h : ℝ => -h) (𝓝[≠] 0) (𝓝[≠] 0) from by
-    apply tendsto_nhdsWithin_iff.mpr
-    constructor
-    · simpa using (show Tendsto (fun h : ℝ => h) (𝓝[≠] 0) (𝓝 0) from tendsto_id.mono_left nhdsWithin_le_nhds).neg
-    · filter_upwards [self_mem_nhdsWithin] with h hh
-      simpa using hh)
-   have ht := (hp.add hn).div_const 2
-   simpa [Complex.add_re, neg_mul, mul_neg] using ht
- · exact path_limit
+ refine ⟨?_, path_limit⟩
+ simpa using (path_limit 0).congr fun h => by
+  have : Complex.Gamma (-(Complex.I * h)) = (starRingEnd ℂ) (Complex.Gamma (Complex.I * h)) := by
+   rw [← Complex.Gamma_conj]; simp
+  simp [this]

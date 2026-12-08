@@ -5,33 +5,14 @@ open OMA.S_arxiv_2212_12451
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2212_12451.main := by
   intro R _ n M hM k hk
-  have hc : ∀ (m : ℕ) (x : R), (-1 : R) ^ m * x = x * (-1 : R) ^ m :=
-    fun m x => ((Commute.neg_one_left x).pow_left m).eq
-  have h1 : ∀ i j, i ≠ j → ∀ m : ℕ, M i * M j ^ m = (-1) ^ m * (M j ^ m * M i) := by
-    intro i j hij m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      calc M i * M j ^ (m + 1) = (M i * M j ^ m) * M j := by rw [pow_succ, mul_assoc]
-        _ = (-1) ^ m * (M j ^ m * (M i * M j)) := by rw [ih]; simp only [mul_assoc]
-        _ = (-1) ^ (m + 1) * (M j ^ (m + 1) * M i) := by
-          rw [hM i j hij, pow_succ, pow_succ]; simp only [mul_assoc, mul_neg, neg_mul, mul_one]
-  have h2 : ∀ i j, i ≠ j → ∀ a m : ℕ, M i ^ a * M j ^ m = (-1) ^ (a * m) * (M j ^ m * M i ^ a) := by
-    intro i j hij a m
-    induction a with
-    | zero => simp
-    | succ a ih =>
-      calc M i ^ (a + 1) * M j ^ m = M i ^ a * (M i * M j ^ m) := by rw [pow_succ, mul_assoc]
-        _ = M i ^ a * ((-1) ^ m * (M j ^ m * M i)) := by rw [h1 i j hij]
-        _ = (-1) ^ m * ((M i ^ a * M j ^ m) * M i) := by
-          rw [← mul_assoc, ← hc]; simp only [mul_assoc]
-        _ = (-1) ^ m * ((-1) ^ (a * m) * (M j ^ m * M i ^ a) * M i) := by rw [ih]
-        _ = (-1) ^ ((a + 1) * m) * (M j ^ m * M i ^ (a + 1)) := by
-          rw [add_mul, one_mul, pow_add, pow_succ]; simp only [mul_assoc]
-          simp only [← mul_assoc, ← pow_add, Nat.add_comm m (a * m)]
-  have hodd : (-1 : R) ^ (k * k) = -1 := (hk.mul hk).neg_one_pow
-  have h3 : ∀ i j, i ≠ j → M i ^ k * M j ^ k = -(M j ^ k * M i ^ k) := by
-    intro i j hij; rw [h2 i j hij, hodd, neg_one_mul]
+  have hS : ∀ i j, i ≠ j → ∀ m, Odd m → M i * M j ^ m = -(M j ^ m * M i) := fun i j h m hm => by
+    have := (SemiconjBy.pow_right (show SemiconjBy (M i) (M j) (-M j) by
+      rw [SemiconjBy, neg_mul, hM i j h]) m).eq
+    rwa [hm.neg_pow, neg_mul] at this
+  have h3 : ∀ i j, i ≠ j → M i ^ k * M j ^ k = -(M j ^ k * M i ^ k) := fun i j hij => by
+    have := (SemiconjBy.pow_right (show SemiconjBy (M i ^ k) (M j) (-M j) by
+      rw [SemiconjBy, neg_mul, hS j i hij.symm k hk, neg_neg]) k).eq
+    rwa [hk.neg_pow, neg_mul] at this
   obtain ⟨a, ha⟩ : ∃ a : Fin n → R, a = fun i => M i ^ k := ⟨_, rfl⟩
   have h3' : ∀ i j, i ≠ j → a i * a j = -(a j * a i) := by
     intro i j hij; rw [ha]; exact h3 i j hij
