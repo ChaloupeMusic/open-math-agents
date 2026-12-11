@@ -25,11 +25,8 @@ theorem T_eq (n m : ℕ) : OMA.S_oeis_a401159.T n m =
   classical
   unfold OMA.S_oeis_a401159.T
   rw [Fintype.card_congr ((toCols n m).subtypeEquiv
-    (p := fun A => OMA.S_oeis_a401159.Admissible A)
     (q := fun c => (∀ j, (c j).card ≤ 2) ∧ Good n m c) ?_)]
-  · rw [Fintype.card_subtype]
-    apply congrArg Finset.card
-    ext c
+  · rw [Fintype.card_subtype]; congr 1; ext c
     simp [P, Fintype.mem_piFinset]
   · intro A
     simp [OMA.S_oeis_a401159.Admissible, toCols, Good]
@@ -37,17 +34,13 @@ theorem T_eq (n m : ℕ) : OMA.S_oeis_a401159.T n m =
 theorem card_P (n : ℕ) : (P n).card = 1 + n + n.choose 2 := by
   have : P n = (range 3).biUnion (fun k => powersetCard k (univ : Finset (Fin n))) := by
     ext s; simp [P, mem_powersetCard]; omega
-  rw [this, card_biUnion]
-  · simp [sum_range_succ, card_powersetCard]
-  · intro a _ b _ hab
-    exact pairwise_disjoint_powersetCard _ hab
+  rw [this, card_biUnion (fun a _ b _ h => pairwise_disjoint_powersetCard _ h)]
+  simp [sum_range_succ, card_powersetCard]
 
 theorem T2 (n : ℕ) : OMA.S_oeis_a401159.T n 2 = (1 + n + n.choose 2)^2 := by
   rw [T_eq, filter_true_of_mem, Fintype.card_piFinset]
   · simp [card_P]
-  · intro c _ i
-    calc _ ≤ Fintype.card (Fin 2) := card_le_univ _
-      _ = 2 := by simp
+  · intro c _ i; exact (card_le_univ _).trans (by simp)
 
 abbrev I {n : ℕ} (t : Fin 3 → Finset (Fin n)) : Finset (Fin n) := univ.filter (fun i => ∀ j, i ∈ t j)
 
@@ -55,7 +48,7 @@ def X (n : ℕ) : Finset (Fin 3 → Finset (Fin n)) := Fintype.piFinset (fun _ :
 
 theorem good3 (n : ℕ) (t : Fin 3 → Finset (Fin n)) : Good n 3 t ↔ I t = ∅ := by
   unfold Good I
-  rw [Finset.filter_eq_empty_iff]
+  rw [filter_eq_empty_iff]
   apply forall_congr'; intro i
   simp only [mem_univ, true_implies]
   rw [card_filter, Fin.sum_univ_three]
@@ -68,10 +61,8 @@ theorem L1 (n : ℕ) (x : Fin n) : ((P n).filter (fun s => x ∈ s)).card = n :=
     simp only [P, mem_filter, mem_univ, true_and, mem_image]
     constructor
     · rintro ⟨hs, hx⟩
-      have h0 : s.card ≠ 0 := by
-        intro h; rw [card_eq_zero] at h; simp [h] at hx
-      have : s.card = 1 ∨ s.card = 2 := by omega
-      rcases this with h | h
+      have h0 := card_pos.2 ⟨x, hx⟩
+      rcases (show s.card = 1 ∨ s.card = 2 by omega) with h | h
       · obtain ⟨a, rfl⟩ := card_eq_one.1 h
         simp at hx; subst hx; exact ⟨x, by simp⟩
       · obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 h
@@ -81,17 +72,16 @@ theorem L1 (n : ℕ) (x : Fin n) : ((P n).filter (fun s => x ∈ s)).card = n :=
         · exact ⟨a, pair_comm _ _⟩
     · rintro ⟨y, rfl⟩
       refine ⟨?_, by simp⟩
-      calc _ ≤ ({y} : Finset (Fin n)).card + 1 := card_insert_le _ _
-        _ = 2 := by simp
+      exact (card_insert_le _ _).trans (by simp)
   rw [this, card_image_of_injective]
   · simp
   · intro y z h
     simp only at h
-    have hy : y ∈ ({x, z} : Finset (Fin n)) := h ▸ (by simp)
-    have hz : z ∈ ({x, y} : Finset (Fin n)) := h.symm ▸ (by simp)
-    simp at hy hz
-    rcases hy with rfl | rfl
-    · rcases hz with rfl | rfl <;> rfl
+    have h1 : y ∈ ({x, z} : Finset _) := h ▸ by simp
+    have h2 : z ∈ ({x, y} : Finset _) := h.symm ▸ by simp
+    simp at h1 h2
+    rcases h1 with rfl | rfl
+    · rcases h2 with rfl | rfl <;> rfl
     · rfl
 
 theorem L2 (n : ℕ) (p s : Finset (Fin n)) (hp : p.card = 2) : (s ∈ P n ∧ p ⊆ s) ↔ s = p := by
@@ -104,13 +94,11 @@ theorem L2 (n : ℕ) (p s : Finset (Fin n)) (hp : p.card = 2) : (s ∈ P n ∧ p
 theorem subset_I {n : ℕ} (p : Finset (Fin n)) (t : Fin 3 → Finset (Fin n)) :
     p ⊆ I t ↔ ∀ j, p ⊆ t j := by
   simp only [I, subset_iff, mem_filter, mem_univ, true_and]
-  constructor
-  · intro h j a ha; exact h ha j
-  · intro h a ha j; exact h j ha
+  exact ⟨fun h j a ha => h ha j, fun h a ha j => h j ha⟩
 
 theorem sumI (n : ℕ) : ∑ t ∈ X n, (I t).card = n * n ^ 3 := by
   calc ∑ t ∈ X n, (I t).card = ∑ t ∈ X n, ∑ x : Fin n, if (∀ j, x ∈ t j) then 1 else 0 := by
-        apply sum_congr rfl; intro t _; rw [I, card_filter]
+        simp_rw [I, card_filter]
     _ = ∑ x : Fin n, ∑ t ∈ X n, if (∀ j, x ∈ t j) then 1 else 0 := sum_comm
     _ = ∑ x : Fin n, n ^ 3 := by
         apply sum_congr rfl; intro x _
@@ -132,7 +120,7 @@ theorem sumC (n : ℕ) : ∑ t ∈ X n, (I t).card.choose 2 = n.choose 2 := by
     _ = ∑ p ∈ powersetCard 2 (univ : Finset (Fin n)), 1 := by
         apply sum_congr rfl; intro p hp
         rw [← card_filter]
-        have hp2 : p.card = 2 := (mem_powersetCard.1 hp).2
+        have hp2 := (mem_powersetCard.1 hp).2
         have : (X n).filter (fun t => p ⊆ I t) = Fintype.piFinset (fun _ => {p}) := by
           ext t
           simp only [X, mem_filter, Fintype.mem_piFinset, mem_singleton, subset_I]
@@ -143,8 +131,7 @@ theorem sumC (n : ℕ) : ∑ t ∈ X n, (I t).card.choose 2 = n.choose 2 := by
     _ = n.choose 2 := by simp [card_powersetCard]
 
 theorem key3 (n : ℕ) : OMA.S_oeis_a401159.T n 3 + n * n ^ 3 = (1 + n + n.choose 2) ^ 3 + n.choose 2 := by
-  have hX : (X n).card = (1 + n + n.choose 2) ^ 3 := by
-    rw [X, Fintype.card_piFinset, card_P]; simp
+  have hX : (X n).card = (1 + n + n.choose 2) ^ 3 := by simp [X, card_P]
   rw [T_eq, card_filter]
   suffices h : (∑ t ∈ X n, if Good n 3 t then 1 else 0) + ∑ t ∈ X n, (I t).card =
       (X n).card + ∑ t ∈ X n, (I t).card.choose 2 by
@@ -152,13 +139,10 @@ theorem key3 (n : ℕ) : OMA.S_oeis_a401159.T n 3 + n * n ^ 3 = (1 + n + n.choos
   rw [card_eq_sum_ones, ← sum_add_distrib, ← sum_add_distrib]
   apply sum_congr rfl
   intro t ht
-  have hle : (I t).card ≤ 2 := by
-    have h0 : t 0 ∈ P n := Fintype.mem_piFinset.1 ht 0
-    have hs : I t ⊆ t 0 := by
-      intro a ha; exact (mem_filter.1 ha).2 0
-    exact (card_le_card hs).trans (mem_filter.1 h0).2
-  have hg : (Good n 3 t) ↔ (I t).card = 0 := by rw [good3, card_eq_zero]
-  rw [if_congr hg rfl rfl]
+  have hle : (I t).card ≤ 2 :=
+    (card_le_card (by intro a ha; exact (mem_filter.1 ha).2 0)).trans
+      (mem_filter.1 (Fintype.mem_piFinset.1 ht 0)).2
+  rw [if_congr ((good3 n t).trans card_eq_zero.symm) rfl rfl]
   generalize (I t).card = k at hle ⊢
   interval_cases k <;> simp
 
@@ -173,11 +157,12 @@ theorem T3 (n : ℕ) : 8 * OMA.S_oeis_a401159.T n 3 =
   simp only [Nat.add_sub_cancel] at h2
   set c := (k + 1).choose 2
   set G := OMA.S_oeis_a401159.T (k + 1) 3
-  have h1' : (G : ℤ) + (k + 1) * (k + 1) ^ 3 = (1 + (k + 1) + c) ^ 3 + c := by exact_mod_cast h1
-  have h2' : (2 * c : ℤ) = (k + 1) * k := by exact_mod_cast h2
-  have : (8 * G : ℤ) = 8 + 8 * (k + 1) + 22 * (k + 1) ^ 2 + 13 * (k + 1) ^ 3 + (k + 1) ^ 4 +
-      3 * (k + 1) ^ 5 + (k + 1) ^ 6 := by
-    linear_combination (exp := 1) 8 * h1' + ((2 + 2 * (k+1) + 2 * c) ^ 2 + (2 + 2 * (k+1) + 2 * c) * (2 + (k+1) + (k+1)^2) + (2 + (k+1) + (k+1)^2) ^ 2 + 4) * h2'
+  have h1' : (G : ℚ) + (k + 1) * (k + 1) ^ 3 = (1 + (k + 1) + c) ^ 3 + c := by exact_mod_cast h1
+  have h2' : (2 * c : ℚ) = (k + 1) * k := by exact_mod_cast h2
+  have hc : (c : ℚ) = (k + 1) * k / 2 := by linarith
+  rw [hc] at h1'
+  have : (8 * G : ℚ) = 8 + 8 * (k + 1) + 22 * (k + 1) ^ 2 + 13 * (k + 1) ^ 3 + (k + 1) ^ 4 +
+      3 * (k + 1) ^ 5 + (k + 1) ^ 6 := by linear_combination 8 * h1'
   exact_mod_cast this
 
 end A401159Aux
